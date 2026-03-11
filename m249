@@ -1,0 +1,80 @@
+local Workspace = game:GetService("Workspace")
+local itemsFolder = Workspace:WaitForChild("Items")
+
+-- Configuration
+local MESH_ID = "rbxassetid://537038209"
+local TEXTURE_ID = "rbxassetid://537038414" -- Replace with your actual Texture ID
+local MESH_COLOR = Color3.fromRGB(255, 255, 255) 
+
+local MESH_NAME = "CustomMeshPart"
+-- FIXED: Changed to a lookup table for multiple names
+local BOLT_NAMES = {
+	["Other Eject Cover"] = true,
+}
+local TARGET_NAME = "Other Eject Cover"
+
+-- Mesh Settings
+local MESH_SCALE = Vector3.new(0.15, 0.15, 0.15)
+local MESH_OFFSET = Vector3.new(0, -0.225, 0.5)
+
+-- Function to handle an individual model
+local function processPythonModel(model)
+	task.wait(0.5)
+	
+	local rod = model:FindFirstChild(TARGET_NAME, true)
+	
+	if rod and rod:IsA("BasePart") then
+		if not rod:FindFirstChild(MESH_NAME) then
+			local part = Instance.new("Part")
+			part.Name = MESH_NAME
+			part.Size = Vector3.new(1, 1, 1)
+			part.Material = Enum.Material.Metal
+			part.CanCollide = false
+			part.Anchored = false
+			part.Massless = true 
+			
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.FileMesh
+			mesh.MeshId = MESH_ID
+			mesh.TextureId = TEXTURE_ID
+			
+			mesh.VertexColor = Vector3.new(MESH_COLOR.R, MESH_COLOR.G, MESH_COLOR.B)
+			mesh.Scale = MESH_SCALE
+			mesh.Offset = MESH_OFFSET
+			
+			mesh.Parent = part
+			
+			part.CFrame = rod.CFrame * CFrame.Angles(0, math.rad(0), 0)
+			part.Parent = rod
+			
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = part
+			weld.Part1 = rod
+			weld.Parent = part
+		end
+		
+		for _, item in pairs(model:GetDescendants()) do
+			if item:IsA("BasePart") then
+				-- FIXED: Logic to check if the name is in our BOLT_NAMES table
+				local isBolt = BOLT_NAMES[item.Name]
+				
+				if item.Name ~= MESH_NAME and not isBolt and item.Name ~= TARGET_NAME then
+					item.Transparency = 1
+					item.CanCollide = true
+				end
+			end
+		end
+	end
+end
+
+itemsFolder.ChildAdded:Connect(function(child)
+	if child.Name == "Unmounted LMG" then
+		processPythonModel(child)
+	end
+end)
+
+for _, child in pairs(itemsFolder:GetChildren()) do
+	if child.Name == "Unmounted LMG" then
+		processPythonModel(child)
+	end
+end
